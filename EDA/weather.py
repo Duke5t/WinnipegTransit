@@ -101,16 +101,14 @@ def get_weather_db(start_year=2021, end_year=2026):
 
     return pd.concat(weather_df, ignore_index=True)
 
-from pathlib import Path
-print(Path.cwd())
 
-# winnipeg_weather = get_weather_db()
+winnipeg_weather = get_weather_db()
 
 # save to CSV
-# winnipeg_weather.to_csv(
-#     "wpg_transit_weather.csv",
-#     index=False
-# )
+winnipeg_weather.to_csv(
+    "wpg_transit_weather.csv",
+    index=False
+)
 
-# print(winnipeg_weather.head())
-# print(f"Total daily records: {len(winnipeg_weather)}")
+print(winnipeg_weather.head())
+print(f"Total daily records: {len(winnipeg_weather)}")
