@@ -64,7 +64,7 @@ CREATE TABLE FullBus (
 -- );
 
 CREATE TABLE Boardings (
-    sID INTEGER PRIMARY KEY,
+    sID INTEGER IDENTITY(1,1) PRIMARY KEY,
     startDate DATE,
     endDate DATE,
     stopNumber INTEGER,
