@@ -11,11 +11,6 @@ import java.util.Scanner;
 
 public class COMP3380DB {
 
-	// COMMAND TO COMPILE CODE: 
-	// 						make
-	// COMMAND TO RUN CODE: 
-	// 						java -cp .:mssql-jdbc-11.2.0.jre11.jar COMP3380DB
-
     // ================================ MAIN ================================  //
     public static void main(String[] args) {
 
