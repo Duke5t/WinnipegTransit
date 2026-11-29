@@ -16,7 +16,6 @@ GROUP BY o.dayType
 
 -- Pass-ups by month (All years included)
 -- Helpful for seeing what time of year most pass-ups occur..
-
 SELECT
     MONTH(fb.Date) AS Month,
     COUNT(*) AS pass_ups
