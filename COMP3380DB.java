@@ -207,7 +207,7 @@ public class COMP3380DB {
             }
 
 			// If the user has attempted to query an empty database, print warning message
-			if(!db.databaseContainsData() && line != "kill-all")
+			if(!db.databaseContainsData() && parts[0] != "kill-all")
 			{
 				System.out.println("[WARNING]: Database is empty, all commands will result in no output," 
 				+" repopulate the database using \'ld-data\'");
