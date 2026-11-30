@@ -47,8 +47,18 @@ public class COMP3380DB {
             System.exit(1);
         }
 
+		// Define our database
+		TransitDatabase database = new TransitDatabase(username, password);
+
+		// If a previous user has deleted the database without repopulating it, on startup we automatically repopulate it
+		if(!database.databaseContainsData())
+		{
+			System.out.println("[SYSTEM]: Database is currently empty, attempting to initialize database...");
+			InjectDatabase();
+		}
+
 		// Once startup is complete, run the console
-        runConsole(new TransitDatabase(username, password));
+        runConsole(database);
 
 		System.out.println("--END OF PROCESSING--");
     }
@@ -195,6 +205,13 @@ public class COMP3380DB {
 					System.out.println("Invalid command, use \'help\' or \'h\' to see a list of valid commands.");
 					break;
             }
+
+			// If the user has attempted to query an empty database, print warning message
+			if(!db.databaseContainsData() && parts[0] != "kill-all")
+			{
+				System.out.println("[WARNING]: Database is empty, all commands will result in no output," 
+				+" repopulate the database using \'ld-data\'");
+			}
 
 			System.out.print("db > ");
 			line = console.nextLine();
