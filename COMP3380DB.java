@@ -227,19 +227,19 @@ public class COMP3380DB {
 		System.out.println("--------Transit Database-------");
 		System.out.println("COMMANDS:");
 		System.out.println("\'h\' - Get help (what you're seeing now)");
-		System.out.println("\'kill-all\' - Remove all data from the database");
-		System.out.println("\'ld-data\' - Repopulate the database with data, if no data exists");
-		System.out.println("\'w-dmd\' - Get the demand for buses by the day of the week");
+		System.out.println("\'w-dmd\' - Get the demand for buses by the day type");
 		System.out.println("\'m-pass\' - Return the number of pass-ups that occur during each month");
 		System.out.println("\'y-pass\' - Return the number of pass-ups that occur during each year at the busiest hour");
-		System.out.println("\'rnk-time <routeNumber>\' - Get the 5 busiest times for the given route (e.g. routeNumber=12)");
-		System.out.println("\'snw-late <snowFall>\' - Return routes and the number of late stops when there was a given amount of snowfall in millimeters (e.g. snowFall=13.2)");
-		System.out.println("\'h-late <percentage>\'  - Returns the list of routes with a proportion of late buses higher than the given fractional percentage");
+		System.out.println("\'rnk-time <routeNumber>\' - Get the 3 busiest times for the given route (e.g. rnk-time 12)");
+		System.out.println("\'snw-late <snowFall>\' - Return routes and the number of late stops when there was a given amount of snowfall in millimeters (e.g. snw-late 74.1)");
+		System.out.println("\'h-late <percentage>\'  - Returns the list of routes with a proportion of late buses higher than the given decimal (eg. h-late 0.46)");
 		System.out.println("\'tp-deprt\' - Returns the 10 stops with the highest passenger departures");
 		System.out.println("\'tp-routes\' - Finds the 10 best buses in terms of how often they arrived on-time");
-		System.out.println("\'tot-tmp-late <temperature>\' - Returns list of routes and number of late stops based on when the temperature was above the given input (e.g. temperature=5.3)");
-		System.out.println("\'y-tmp-late <year> <temperature>\' - Gets the rate buses were late during the given year with the given temperature (e.g. year=2024, temperature=7.7)\n");
-
+		System.out.println("\'tot-tmp-late <temperature>\' - Returns list of routes and number of late stops based on when the temperature was above the given input (e.g. tot-tmp-late 5.3)");
+		System.out.println("\'y-tmp-late <year> <temperature>\' - Gets the rate buses were late during the given year with the given temperature (e.g. y-tmp-late 2024 7.7)");
+		System.out.println("\'kill-all\' - Remove all data from the database");
+		System.out.println("\'ld-data\' - Repopulate the database with data, if no data exists");
+		System.out.println("");
 		System.out.println("q - Exit the program");
 
 		System.out.println("-------------------------------");
@@ -250,7 +250,7 @@ public class COMP3380DB {
      */
 	public static void InjectDatabase()
 	{
-		System.out.println("====== NOW LOADING DATABASE... Please wait ======");
+		System.out.println("====== NOW LOADING DATABASE... Please wait (2-3 mins) ======");
 
 		try
 		{
@@ -313,6 +313,7 @@ class TransitDatabase
 							ROUND(100*(1.0*SUM(o.LateStops) / SUM(o.EarlyStops + o.OntimeStops + o.LateStops)),2) AS AverageLatePercentage
 							FROM OnTimePerformance o 
 							GROUP BY o.dayType
+							ORDER BY AverageLatePercentage DESC
 							""";
 
 			PreparedStatement statement = connection.prepareStatement(sql);
@@ -323,8 +324,7 @@ class TransitDatabase
 				// Cast the percentage calculated by the SQL into a float and then format that float into a string
 				String percentage = String.format("%.2f", Float.parseFloat(resultSet.getString("AverageLatePercentage")));
 
-				System.out.println("DAY: " + resultSet.getString("dayType") + " - TOTAL STOPS: " + resultSet.getString("TotalStops")
-                    + " LATE STOPS: " + resultSet.getString("TotalLateStops") + " PERCENTAGE: " + percentage + "%");
+				System.out.println("DAY: " + resultSet.getString("dayType") + " -  LATE STOPS: " + resultSet.getString("TotalLateStops") + " - TOTAL STOPS: " + resultSet.getString("TotalStops") + " LATE PERCENTAGE: " + percentage + "%");
 			}
 
 		} catch(SQLException e)
@@ -346,7 +346,7 @@ class TransitDatabase
 							FROM FullBus AS fb
 							GROUP BY
 								DATENAME(MONTH, fb.date)
-							ORDER BY Month;
+							ORDER BY COUNT(*) DESC;
 							""";
 
 			PreparedStatement statement = connection.prepareStatement(sql);
@@ -400,7 +400,7 @@ class TransitDatabase
 	}
 
 	/**
-     * Returns the top 5 busiest times to be using the bus for a given route
+     * Returns the top 3 busiest times to be using the bus for a given route
      *
      * @param routeNumber The route we're checking the busiest times for 
      */
@@ -410,7 +410,7 @@ class TransitDatabase
 			// int input = Integer.parseInt(routeNumber);
 
 			String sql = """
-							SELECT TOP 5
+							SELECT TOP 3
 								b.timeofDay,
 								ROUND(AVG(b.averageBoardings), 2) AS AverageBoardings,
 								r.routeNumber
@@ -470,6 +470,7 @@ class TransitDatabase
 								ON o.date = w.weatherDate
 							WHERE w.snowfallSum > ?
 							GROUP BY r.routeNumber
+							ORDER BY AverageLateRate DESC
 							""";
 
 			PreparedStatement statement = connection.prepareStatement(sql);
@@ -697,8 +698,8 @@ class TransitDatabase
 							JOIN Weather w
 							ON w.weatherDate = o.date
 							WHERE w.meanTemperature < ?
-							GROUP BY
-								o.routeNumber
+							GROUP BY o.routeNumber
+							ORDER BY TotalLateStops DESC
 							""";
 
 			PreparedStatement statement = connection.prepareStatement(sql);
@@ -725,7 +726,7 @@ class TransitDatabase
 		try {
 
 			String[] deleteSQL = {"DELETE FROM OnTimePerformance;", "DELETE FROM Boardings;",
-			 "DELETE FROM FullBus;", "DELETE FROM Routes;", "DELETE FROM Weather;"};
+			 "DELETE FROM FullBus;", "DELETE FROM Route;", "DELETE FROM Weather;"};
 			
 			connection.setAutoCommit(false); // Set-up the transaction
 
@@ -766,7 +767,7 @@ class TransitDatabase
 
 	public boolean databaseContainsData()
 	{
-		boolean out = true;
+		boolean out = false;
 
 		try {
 			String sql = """
@@ -776,9 +777,9 @@ class TransitDatabase
 			PreparedStatement statement = connection.prepareStatement(sql);
 			ResultSet resultSet = statement.executeQuery();
 
-			if(resultSet.getFetchSize() == 0)
+			if(resultSet.next())
 			{
-				out = false;
+				out = true;
 			}
 
 		} catch(SQLException e)

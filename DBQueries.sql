@@ -1,9 +1,10 @@
+--#SQLServer
 use cs3380;
 ALTER USER brules
 WITH DEFAULT_SCHEMA = brules;
 
 
--- On-Time performance by day of week
+-- On-Time performance by type of day
 -- An analyst could use this to understand transit demand per day.
 SELECT dayType,
 SUM(o.LateStops) AS TotalLateStops,
@@ -11,6 +12,8 @@ SUM(o.EarlyStops + o.OntimeStops + o.LateStops) AS TotalStops,
 ROUND(100*(1.0*SUM(o.LateStops) / SUM(o.EarlyStops + o.OntimeStops + o.LateStops)),2) AS AverageLatePercentage
 FROM OnTimePerformance o 
 GROUP BY o.dayType
+ORDER BY AverageLatePercentage DESC
+
 
 
 
@@ -21,7 +24,7 @@ SELECT
     COUNT(*) AS pass_ups
 FROM FullBus AS fb
 GROUP BY MONTH(fb.Date)
-ORDER BY Month;
+ORDER BY COUNT(*) DESC;
 
 
 -- Pass-ups by hour of day by year
@@ -38,11 +41,11 @@ GROUP BY
 ORDER BY 
  DATEPART(YEAR, fb.Date), DATEPART(HOUR, fb.Time);
 
--- Given a route, select top 10 timeofday with most average boardings
+-- Given a route, select top 3 timeofday with most average boardings
 -- See the busiest times for a given route. This query takes a route number.
 -- REPLACE 'BLUE' with a variable for a route number
 
-SELECT TOP(5)
+SELECT TOP(3)
     b.TimeofDay,
     ROUND(AVG(b.averageBoardings), 2) AS AverageBoardings,
     r.RouteNumber
@@ -151,3 +154,4 @@ JOIN Weather w
     ON w.weatherDate = o.date
 WHERE w.meanTemperature < 12.4
 GROUP BY o.routeNumber
+ORDER BY TotalLateStops DESC
