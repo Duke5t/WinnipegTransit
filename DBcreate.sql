@@ -18,11 +18,6 @@ DROP TABLE IF EXISTS FullBus;
 DROP TABLE IF EXISTS Route;
 DROP TABLE IF EXISTS Weather;
 
--- CREATE TABLE dbo.Routes (
---     routeNumber INT PRIMARY KEY
--- );
-
--- SELECT DB_NAME();
 
 CREATE TABLE Route (
     routeNumber CHAR(30) NOT NULL,
@@ -52,17 +47,6 @@ CREATE TABLE FullBus (
     FOREIGN KEY (routeNumber) REFERENCES ROUTE(routeNumber)
 );
 
--- I dont think this table needs to exist after changes.
--- CREATE TABLE PassedUp (
---     date DATE,
---     time TIME,
---     routeNumber INTEGER,
---     passUpID INTEGER,
---     PRIMARY KEY(routeNumber, passUpID),
---     FOREIGN KEY (routeNumber) references Route(routeNumber),
---     FOREIGN KEY (passUpID) references FullBus(passUpID)
--- );
-
 CREATE TABLE Boardings (
     sID INTEGER IDENTITY(1,1) PRIMARY KEY,
     startDate DATE,
@@ -75,13 +59,6 @@ CREATE TABLE Boardings (
     FOREIGN KEY (routeNumber) references Route(routeNumber)
 );
 
-CREATE TABLE Spanning (
-    sID INTEGER NOT NULL,
-    weatherDate DATE NOT NULL,
-    PRIMARY KEY (sID, weatherDate),
-    FOREIGN KEY (sID) REFERENCES Boardings(sID),
-    FOREIGN KEY (weatherDate) REFERENCES Weather(weatherDate)
-);
 
 CREATE TABLE OnTimePerformance (
     performanceID CHAR(250) NOT NULL,
@@ -95,7 +72,4 @@ CREATE TABLE OnTimePerformance (
     PRIMARY KEY(performanceID),
     FOREIGN KEY(date) REFERENCES Weather(weatherDate),
     FOREIGN KEY(routeNumber) REFERENCES Route(routeNumber)
-)
-
--- INSERT INTO Route values(12, 'first', 'union');
--- SELECT * FROM Route;
+);
