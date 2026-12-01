@@ -189,6 +189,38 @@ for df in [database_boardings, database_fullBus, database_performance, database_
     df.dropna(inplace = True)
     df.drop_duplicates(inplace = True)
 
+#DATE THRESHOLDS
+minDate = max([
+    database_boardings["Start Date"].min(),
+    database_fullBus["Date"].min(),
+    database_performance["Date"].min(),
+    database_weather["Date"].min()
+])
+
+maxDate = min([
+    database_boardings["End Date"].max(),
+    database_fullBus["Date"].max(),
+    database_performance["Date"].max(),
+    database_weather["Date"].max()
+])
+
+# FILTER DATABASES
+database_boardings = database_boardings[
+    (database_boardings["Start Date"] >= minDate) &
+    (database_boardings["Start Date"] <= maxDate)
+]
+database_fullBus = database_fullBus[
+    (database_fullBus["Date"] >= minDate) &
+    (database_fullBus["Date"] <= maxDate)
+]
+database_performance = database_performance[
+    (database_performance["Date"] >= minDate) &
+    (database_performance["Date"] <= maxDate)
+]
+database_weather = database_weather[
+    (database_weather["Date"] >= minDate) &
+    (database_weather["Date"] <= maxDate)
+]
 
 #Populate Route
 database_route = pd.concat([

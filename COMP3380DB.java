@@ -345,8 +345,9 @@ class TransitDatabase
 								COUNT(*) AS pass_ups
 							FROM FullBus AS fb
 							GROUP BY
-								DATENAME(MONTH, fb.date)
-							ORDER BY COUNT(*) DESC;
+								DATENAME(MONTH, fb.date),
+								MONTH(fb.Date)
+							ORDER BY MONTH(fb.Date);
 							""";
 
 			PreparedStatement statement = connection.prepareStatement(sql);
