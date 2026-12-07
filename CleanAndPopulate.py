@@ -1,6 +1,25 @@
+import subprocess
+import sys
+import os
+
+
+#Import All Dependencies.
+requirements_file = os.path.join(
+    os.path.dirname(__file__),
+    "requirements.txt"
+)
+
+subprocess.check_call([
+    sys.executable,
+    "-m",
+    "pip",
+    "install",
+    "-r",
+    requirements_file
+])
+
 import pandas as pd
 import pyodbc
-
 
 #Import data
 df_pass = pd.read_csv("./Data/Transit_Pass-ups_20260928.csv")
