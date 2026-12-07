@@ -9,6 +9,12 @@ The goal is to construct a database on Winnipeg transit performance and statisti
 Data is sourced from openmeteo.com and wpgtransit data.winnipeg.ca. 
 The project integrates these datasets through an ETL pipeline, which cleans, transforms, and loads the data into a relational SQL Server database.
 A command-line interface (CLI) is provided to allow users to interact with the database and retrieve transit performance statistics through SQL queries.
+
+## Requirements 
+Dependencies are automatically installed or updated at the beginning of CleanAndPopulate.py and include:
+pandas
+pyodbc
+
 ## EDA
 ./EDA/ files are an isolate interaction file for the devs to visualize the data format, types, unique data, etc. 
 
