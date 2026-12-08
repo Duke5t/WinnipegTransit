@@ -328,6 +328,7 @@ class TransitDatabase
 		} 
 	}
 
+	//Required to account for commas within strings (")
 	private String[] parseCSVLine(String line) {
 		ArrayList<String> values = new ArrayList<>();
 		StringBuilder value = new StringBuilder();
@@ -877,7 +878,7 @@ class TransitDatabase
 							FROM OnTimePerformance o
 							JOIN Weather w
 							ON w.weatherDate = o.date
-							WHERE w.meanTemperature < ?
+							WHERE w.meanTemperature > ?
 							GROUP BY o.routeNumber
 							ORDER BY TotalLateStops DESC
 							""";
