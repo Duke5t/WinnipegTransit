@@ -5,15 +5,16 @@ conn = pyodbc.connect() ~line209 CleanAndPopulate.py
 conn = pyodbc.connect() CleanAndPopulate.ipynf
 connection in interface
 
-The goal is to construct a database on Winnipeg transit performance and statistics over the period of 2021-2026. 
+The goal is to construct a database on Winnipeg transit performance and statistics over the period of 2023-2026. 
 Data is sourced from openmeteo.com and wpgtransit data.winnipeg.ca. 
 The project integrates these datasets through an ETL pipeline, which cleans, transforms, and loads the data into a relational SQL Server database.
 A command-line interface (CLI) is provided to allow users to interact with the database and retrieve transit performance statistics through SQL queries.
 
 ## Requirements 
-Dependencies are automatically installed or updated at the beginning of CleanAndPopulate.py and include:
+Dependencies for CleanAndPopulate.py include:
 pandas
 pyodbc
+Should these dependencies be unavailable, the program has a redundancy which will run without them.
 
 ## EDA
 ./EDA/ files are an isolate interaction file for the devs to visualize the data format, types, unique data, etc. 
@@ -37,8 +38,9 @@ The EDA and notebook go into further detail of how data cleaning was handled, bu
 Once these steps were completed, DB population runs
 
 ## Populating the Database
-First run DBCreate.sql to drop current tables and create new tables
-Second run CleanAndPopulate.py to populate the tables with csv data.
+While connected to Uranium, the Database can be populated via the interface command 'ld-data'.
+
+Loading data is attempted initially via python script CleanAndPopulate.py, should dependencies fail, the contingency Java loader takes over to load the cleaned data.
 
 ## Running The Interface
 First you must compile the project before running the interface, you can do with by using the following command:
@@ -50,4 +52,10 @@ Afterwhich, you can run our project interface using the following command
 
 ```
 java -cp .:mssql-jdbc-11.2.0.jre11.jar COMP3380DB
+```
+
+
+If running on Aviary, use the following command:
+```
+make run
 ```
