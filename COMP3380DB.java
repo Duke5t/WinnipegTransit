@@ -8,6 +8,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Properties;
 import java.util.Scanner;
+import java.util.ArrayList;
+import java.io.BufferedReader;
 
 public class COMP3380DB {
 
@@ -54,7 +56,7 @@ public class COMP3380DB {
 		if(!database.databaseContainsData())
 		{
 			System.out.println("[SYSTEM]: Database is currently empty, attempting to initialize database...");
-			InjectDatabase();
+			InjectDatabase(database);
 		}
 
 		// Once startup is complete, run the console
@@ -188,7 +190,7 @@ public class COMP3380DB {
 				case "ld-data": // Insert all data into the database
 					if(!db.databaseContainsData())
 					{
-						InjectDatabase();
+						InjectDatabase(db);
 					}	
 					else
 					{
@@ -207,7 +209,7 @@ public class COMP3380DB {
             }
 
 			// If the user has attempted to query an empty database, print warning message
-			if(!db.databaseContainsData() && parts[0] != "kill-all")
+			if(parts[0].equals("kill-all") && !db.databaseContainsData())
 			{
 				System.out.println("[WARNING]: Database is empty, all commands will result in no output," 
 				+" repopulate the database using \'ld-data\'");
@@ -248,7 +250,7 @@ public class COMP3380DB {
 	/**
      * Calls the program that cleans and injects data into the database to inject all our data into the database
      */
-	public static void InjectDatabase()
+	public static void InjectDatabase(TransitDatabase db)
 	{
 		System.out.println("====== NOW LOADING DATABASE... Please wait (2-3 mins) ======");
 
@@ -259,11 +261,19 @@ public class COMP3380DB {
 
 			// Start executing the python script which fills the database
 			Process process = builder.start();
-			process.waitFor();
 
-			System.out.println("=================================================");
-			System.out.println("========= DATABASE SUCCESSFULLY LOADED ==========");
-		} catch(IOException ioe) 
+			int exitCode = process.waitFor();
+			// process.waitFor returns 0 on successful completion of python file
+			if(exitCode == 0) {
+				System.out.println("=================================================");
+				System.out.println("========= DATABASE SUCCESSFULLY LOADED (via python) ==========");
+			} else {
+				System.out.println("========= LOADING VIA PYTHON FAILED - EXIT CODE: " + exitCode + "=============");
+				System.out.println("========= FALLING BACK TO JAVA LOAD ==========");
+				loadCleaned(db);
+			}
+
+		}catch(IOException ioe) 
 		{
 			// Database injector was not found, print an error
 			ioe.printStackTrace();
@@ -273,7 +283,24 @@ public class COMP3380DB {
 			ine.printStackTrace();
 		}
 	}
+
+
+	public static void loadCleaned(TransitDatabase db)
+	{
+		try {
+			db.populateFromCSV();
+
+			System.out.println(
+				"========= DATABASE SUCCESSFULLY LOADED (via java) =========="
+			);
+
+		} catch (Exception e) {
+			System.err.println("JAVA DATABASE POPULATION FAILED");
+			e.printStackTrace();
+		}
+	}
 }
+
 
 // ================================ DATABASE ================================  //
 class TransitDatabase 
@@ -298,6 +325,158 @@ class TransitDatabase
 		} catch (SQLException e) 
 		{
 			e.printStackTrace(System.out);
+		} 
+	}
+
+	private String[] parseCSVLine(String line) {
+		ArrayList<String> values = new ArrayList<>();
+		StringBuilder value = new StringBuilder();
+		boolean insideQuotes = false;
+
+		for (int i = 0; i < line.length(); i++) {
+			char c = line.charAt(i);
+
+			if (c == '"') {
+				if (insideQuotes && i + 1 < line.length() && line.charAt(i + 1) == '"'){
+					value.append('"');
+					i++;
+				} else {
+					insideQuotes = !insideQuotes;
+				}
+			} else if (c == ',' && !insideQuotes) {
+				values.add(value.toString());
+				value.setLength(0);
+			} else {
+				value.append(c);
+			}
+		}
+
+		values.add(value.toString());
+
+		return values.toArray(new String[0]);
+	}
+
+	private void insertCSV(String filename, String sql, int columnCount) throws SQLException, IOException {
+		try (BufferedReader reader = new BufferedReader(
+				new java.io.FileReader("./CleanedData/" + filename))) {
+
+			//Skips header row
+			reader.readLine();
+
+			try (PreparedStatement statement = connection.prepareStatement(sql)) {
+				String line;
+				int rowNumber = 1;
+				int batchCount = 0; 
+
+				while ((line = reader.readLine()) != null) {
+					rowNumber++;
+
+					if (line.trim().isEmpty()) {
+						continue;
+					}
+
+					String[] values = parseCSVLine(line);
+
+					//Catch invalid number of values
+					if (values.length != columnCount) {
+						throw new IOException("Incorrect number of columns in " + filename);
+					}
+
+					for (int i = 0; i < values.length; i++) {
+						String value = values[i].trim();
+
+						if (value.isEmpty()) {
+							statement.setNull(i + 1, java.sql.Types.VARCHAR);
+						} else {
+							statement.setString(i + 1, value);
+						}
+					}
+
+					statement.addBatch();
+					batchCount++;
+
+					//Inserts 1000 at a time 
+					if (batchCount == 1000) {
+						statement.executeBatch();
+						batchCount = 0;
+					}
+				}
+
+				//Inserts any remaining rows
+				if (batchCount > 0) {
+					statement.executeBatch();
+				}
+			}
+		}
+
+		System.out.println("[JAVA]: Loaded " + filename);
+	}
+
+	public void populateRoute() throws SQLException, IOException {
+		insertCSV("route.csv",
+			"INSERT INTO Route (routeNumber, name, destination) VALUES (?, ?, ?)",
+			3);
+	}
+
+	public void populateWeather() throws SQLException, IOException {
+		insertCSV("weather.csv",
+			"INSERT INTO Weather (weatherDate, meanTemperature, precipitationSum, rainSum, snowfallSum) VALUES (?, ?, ?, ?, ?)",
+			5);
+	}
+
+	public void populateFullBus() throws SQLException, IOException {
+		insertCSV("fullbus.csv",
+			"INSERT INTO FullBus (passUpID, location, passUpType, date, time, routeNumber) VALUES (?, ?, ?, ?, ?, ?)",
+			6);
+	}
+
+	public void populateOnTimePerformance() throws SQLException, IOException {
+		insertCSV("performance.csv",
+			"INSERT INTO OnTimePerformance (performanceID, dayType, date, lateStops, onTimeStops, earlyStops, routeNumber) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			7);
+	}
+
+	public void populateBoardings() throws SQLException, IOException {
+		insertCSV("boardings.csv",
+			"INSERT INTO Boardings (startDate, endDate, stopNumber, timeOfDay, averageBoardings, averageAlightings, routeNumber) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			7);
+	}
+	public void populateFromCSV() throws SQLException, IOException {
+		if (connection == null) {
+			throw new SQLException("Database connection is not available.");
+		}
+
+		boolean originalAutoCommit = connection.getAutoCommit();
+
+		try {
+			connection.setAutoCommit(false);
+
+			//Delete all data first
+			try (java.sql.Statement statement = connection.createStatement()) {
+				statement.executeUpdate("DELETE FROM OnTimePerformance");
+				statement.executeUpdate("DELETE FROM Boardings");
+				statement.executeUpdate("DELETE FROM FullBus");
+				statement.executeUpdate("DELETE FROM Route");
+				statement.executeUpdate("DELETE FROM Weather");
+			}
+
+			connection.commit();
+
+			//Populate tables
+			populateRoute();
+			populateWeather();
+			populateFullBus();
+			populateOnTimePerformance();
+			populateBoardings();
+
+			connection.commit();
+		}
+		catch (SQLException | IOException e) {
+			connection.rollback();
+			throw e;
+		}
+		finally {
+			connection.setAutoCommit(originalAutoCommit);
 		}
 	}
 
@@ -589,7 +768,7 @@ class TransitDatabase
 								r.name,
 								r.destination,
 								SUM(o.earlyStops) AS TotalEarly,
-								SUM(o.ontimeStops) AS TotalOntime,
+								SUM(o.ontimeStops) AS TotalOnTime,
 								SUM(o.lateStops) AS TotalLate,
 								SUM(o.earlyStops + o.ontimeStops + o.lateStops) AS TotalStops,
 								ROUND(100.0 * SUM(o.ontimeStops) / SUM(o.earlyStops + o.ontimeStops + o.lateStops), 2) AS OntimePercentage

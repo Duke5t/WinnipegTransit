@@ -2,16 +2,12 @@ use cs3380;
 ALTER USER brules
 WITH DEFAULT_SCHEMA = brules;
 
-DROP TABLE IF EXISTS brules.Spanning;
-DROP TABLE IF EXISTS brules.PassedUp;
 DROP TABLE IF EXISTS brules.OnTimePerformance;
 DROP TABLE IF EXISTS brules.Boardings;
 DROP TABLE IF EXISTS brules.FullBus;
 DROP TABLE IF EXISTS brules.Route;
 DROP TABLE IF EXISTS brules.Weather;
 
-DROP TABLE IF EXISTS Spanning;
-DROP TABLE IF EXISTS PassedUp;
 DROP TABLE IF EXISTS OnTimePerformance;
 DROP TABLE IF EXISTS Boardings;
 DROP TABLE IF EXISTS FullBus;

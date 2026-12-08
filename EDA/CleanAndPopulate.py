@@ -1,23 +1,3 @@
-import subprocess
-import sys
-import os
-
-
-#Import All Dependencies.
-requirements_file = os.path.join(
-    os.path.dirname(__file__),
-    "requirements.txt"
-)
-
-subprocess.check_call([
-    sys.executable,
-    "-m",
-    "pip",
-    "install",
-    "-r",
-    requirements_file
-])
-
 import pandas as pd
 import pyodbc
 
@@ -208,7 +188,7 @@ for df in [database_boardings, database_fullBus, database_performance, database_
     df.dropna(inplace = True)
     df.drop_duplicates(inplace = True)
 
-#DATE THRESHOLDS
+#DATE THRESHOLDS (of those with dates)
 minDate = max([
     database_boardings["Start Date"].min(),
     database_fullBus["Date"].min(),
@@ -254,6 +234,15 @@ database_route.drop_duplicates(subset=["Route Number"], inplace=True)
 database_route["Route Name"] = database_route["Route Name"].fillna("Unknown")
 database_route["Route Destination"] = database_route["Route Destination"].fillna("Unknown")
 
+## Write cleaned csv 
+database_boardings.to_csv("./CleanedData/boardings.csv", index=False)
+database_fullBus.to_csv("./CleanedData/fullbus.csv", index=False)
+database_performance.to_csv("./CleanedData/performance.csv", index=False)
+database_weather.to_csv("./CleanedData/weather.csv", index=False)
+database_route.to_csv("./CleanedData/route.csv", index=False)
+
+
+## CREATE TABLES
 
 ### DATABASE POPULATION 
 print("Beginning Database Connection")
