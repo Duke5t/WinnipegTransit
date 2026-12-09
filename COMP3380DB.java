@@ -2,6 +2,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.sql.Connection;
+import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -10,6 +11,7 @@ import java.util.Properties;
 import java.util.Scanner;
 import java.util.ArrayList;
 import java.io.BufferedReader;
+import java.io.FileReader;
 
 public class COMP3380DB {
 
@@ -100,7 +102,7 @@ public class COMP3380DB {
 					db.yearlyPasses();
 					break;
 
-				case "rnk-time": // Top 5 Busiest Boarding Hours
+				case "rnk-time": // Top 3 Busiest Boarding Hours
 					if(parts.length >= 2)
 					{
 						db.topBoardingHours(parts[1]);
@@ -162,7 +164,7 @@ public class COMP3380DB {
 						}
 					} catch(Exception e)
 					{
-						System.out.println("You muster enter an integer for the year (e.g. 2024)" 
+						System.out.println("You must enter an integer for the year (e.g. 2024)" 
 						+ " and a decimal number for the temperature (e.g. 12.3)");
 					}
 					break;
@@ -231,7 +233,7 @@ public class COMP3380DB {
 		System.out.println("\'h\' - Get help (what you're seeing now)");
 		System.out.println("\'w-dmd\' - Get the demand for buses by the day type");
 		System.out.println("\'m-pass\' - Return the number of pass-ups that occur during each month");
-		System.out.println("\'y-pass\' - Return the number of pass-ups that occur during each year at the busiest hour");
+		System.out.println("\'y-pass\' - Return the number of pass-ups that occur during each year for each hour");
 		System.out.println("\'rnk-time <routeNumber>\' - Get the 3 busiest times for the given route (e.g. rnk-time 12)");
 		System.out.println("\'snw-late <snowFall>\' - Return routes and the number of late stops when there was a given amount of snowfall in millimeters (e.g. snw-late 74.1)");
 		System.out.println("\'h-late <percentage>\'  - Returns the list of routes with a proportion of late buses higher than the given decimal (eg. h-late 0.46)");
@@ -268,7 +270,7 @@ public class COMP3380DB {
 				System.out.println("=================================================");
 				System.out.println("========= DATABASE SUCCESSFULLY LOADED (via python) ==========");
 			} else {
-				System.out.println("========= LOADING VIA PYTHON FAILED - EXIT CODE: " + exitCode + "=============");
+				System.out.println("========= LOADING VIA PYTHON FAILED - EXIT CODE: " + exitCode + " =============");
 				System.out.println("========= FALLING BACK TO JAVA LOAD ==========");
 				loadCleaned(db);
 			}
@@ -285,8 +287,7 @@ public class COMP3380DB {
 	}
 
 
-	public static void loadCleaned(TransitDatabase db)
-	{
+	public static void loadCleaned(TransitDatabase db) {
 		try {
 			db.populateFromCSV();
 
@@ -359,18 +360,16 @@ class TransitDatabase
 
 	private void insertCSV(String filename, String sql, int columnCount) throws SQLException, IOException {
 		try (BufferedReader reader = new BufferedReader(
-				new java.io.FileReader("./CleanedData/" + filename))) {
+				new FileReader("./CleanedData/" + filename))) {
 
 			//Skips header row
 			reader.readLine();
 
 			try (PreparedStatement statement = connection.prepareStatement(sql)) {
 				String line;
-				int rowNumber = 1;
-				int batchCount = 0; 
+				int batchCount = 0;
 
 				while ((line = reader.readLine()) != null) {
-					rowNumber++;
 
 					if (line.trim().isEmpty()) {
 						continue;
@@ -410,7 +409,7 @@ class TransitDatabase
 			}
 		}
 
-		System.out.println("[JAVA]: Loaded " + filename);
+		System.out.println("Loaded " + filename);
 	}
 
 	public void populateRoute() throws SQLException, IOException {
@@ -453,7 +452,7 @@ class TransitDatabase
 			connection.setAutoCommit(false);
 
 			//Delete all data first
-			try (java.sql.Statement statement = connection.createStatement()) {
+			try (Statement statement = connection.createStatement()) {
 				statement.executeUpdate("DELETE FROM OnTimePerformance");
 				statement.executeUpdate("DELETE FROM Boardings");
 				statement.executeUpdate("DELETE FROM FullBus");
@@ -629,7 +628,7 @@ class TransitDatabase
 
 	/**
      * Returns the list of routes and the number of late stops that happened on that route when 
-	 * the temperature was above the given threshold
+	 * the snowfall was above the given threshold
      *
      * @param snowfall The minimum amount of snowfall that occured during the late stops
      */
